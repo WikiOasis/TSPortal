@@ -9,9 +9,12 @@ use App\Models\DataRemoval;
 use App\Models\SafetyCase;
 use App\Models\Subject;
 use App\Models\User;
+use App\Jobs\AdvanceDataRemovals;
 use App\Services\Safety\DataRemovalService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\SignsWikiRequests;
 use Tests\TestCase;
@@ -59,6 +62,21 @@ class DataRemovalTest extends TestCase
             ['mw_central_id' => 9],
             ['username' => 'Caseworker', 'flags' => ['ts']],
         );
+    }
+
+    #[Test]
+    public function the_scheduler_queues_the_advance_job(): void
+    {
+        Queue::fake();
+
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event) => $event->description === AdvanceDataRemovals::class);
+
+        $this->assertNotNull($event);
+
+        $event->run($this->app);
+
+        Queue::assertPushed(AdvanceDataRemovals::class);
     }
 
     #[Test]
